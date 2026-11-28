@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ホワサバ 素材計算｜領主装備・領主宝石・ペット</title>
+<meta name="description" content="ホワイトアウト・サバイバルの領主装備・領主宝石・ペットの強化に必要な素材と不足数を計算します。">
+<meta name="theme-color" content="#13263a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ice: #e9f0f5; --snow: #ffffff; --frost: #cfdce6;
+    --ink: #14273a; --ink-2: #5d7185;
+    --night: #13263a; --night-2: #1d3650;
+    --ember: #f0782a; --ember-glow: #ffb15c; --done: #2fb47c;
+    --r-good: #3fa34d; --r-rare: #2f7bd9; --r-epic: #8b4fd6; --r-legend: #d89b16; --r-myth: #d23b3b;
+    --display: "Dela Gothic One", "Hiragino Sans", "Noto Sans CJK JP", sans-serif;
+    --body: "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans CJK JP", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--ice); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.5; }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid #5b8cff; outline-offset: 2px; }
+
+  /* 上部パネル */
+  .furnace {
+    background:
+      radial-gradient(120% 90% at 50% 120%, rgba(240,120,42,.28), transparent 60%),
+      linear-gradient(180deg, var(--night) 0%, var(--night-2) 100%);
+    color: #eaf2f8; padding: 10px 12px 12px;
+    position: sticky; top: 0; z-index: 20;
+    box-shadow: 0 6px 18px rgba(19,38,58,.25);
+  }
+  .furnace-inner { max-width: 760px; margin: 0 auto; }
+  .title-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  h1 { white-space: nowrap; font-family: var(--display); font-weight: 400; font-size: 17px; margin: 0; line-height: 1.2; }
+  .status { font-size: 12px; color: #9fb4c7; white-space: nowrap; }
+
+  .tabs { display: flex; gap: 6px; margin: 8px 0 10px; }
+  .tab {
+    flex: 1; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04);
+    color: #c9d7e3; border-radius: 10px; padding: 6px 4px; font-weight: 700; font-size: 14px; cursor: pointer;
+  }
+  .tab[aria-selected="true"] { background: #eaf2f8; color: var(--night); border-color: #eaf2f8; }
+
+  .lead { margin: 0 0 6px; font-size: 12px; color: #9fb4c7; }
+  .gauges { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); gap: 6px; }
+  .gauge { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); border-radius: 10px; padding: 7px 8px 7px; min-width: 0; }
+  .gauge-name { display: flex; align-items: center; gap: 4px; font-size: 11px; color: #c9d7e3; white-space: nowrap; overflow: hidden; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; display: inline-block; }
+  .gauge-short { font-family: var(--display); font-size: 17px; line-height: 1.2; margin: 3px 0 0; color: var(--ember-glow); font-variant-numeric: tabular-nums; word-break: break-all; }
+  .gauge.ok .gauge-short { color: #7ee0b0; }
+  .gauge-sub { display: none; font-size: 11px; color: #8ea4b8; }
+  @media (min-width: 640px) { .gauge { padding: 10px 12px; } .gauge-name { font-size: 13px; } .gauge-short { font-size: 22px; } .gauge-sub { display: block; } }
+  .bar { height: 4px; background: rgba(255,255,255,.1); border-radius: 2px; overflow: hidden; margin-top: 5px; }
+  .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--ember), var(--ember-glow)); transition: width .5s cubic-bezier(.2,.8,.2,1); }
+  .gauge.ok .bar i { background: var(--done); }
+
+  /* 本体 */
+  main { max-width: 760px; margin: 0 auto; padding: 16px 12px 40px; }
+  h2 { font-size: 15px; font-weight: 700; margin: 22px 4px 10px; }
+  h2:first-child { margin-top: 4px; }
+  h3 { font-size: 13px; font-weight: 700; color: var(--ink-2); margin: 14px 4px 6px; }
+
+  .have { background: var(--snow); border: 1px solid var(--frost); border-radius: 14px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; overflow: hidden; }
+  @media (min-width: 640px) { .have { grid-template-columns: repeat(var(--n, 4), 1fr); } }
+  .have label { display: block; padding: 10px 12px; background: var(--snow); box-shadow: 0 0 0 1px var(--frost); }
+  .have span { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); }
+  .have small { display: block; font-size: 11px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .have input { width: 100%; border: 0; background: transparent; padding: 2px 0 0; font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  select { appearance: none; -webkit-appearance: none; border: 1px solid var(--frost); border-radius: 10px; background: var(--snow); min-width: 0; width: 100%; }
+  select:disabled { color: #a9b6c2; background: var(--ice); }
+  select.empty { color: #8a9aab; font-weight: 500 !important; }
+
+  /* 領主装備：大きいカード */
+  .part { background: var(--snow); border: 1px solid var(--frost); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+  .part-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .part-name { font-family: var(--display); font-size: 17px; border: 0; background: transparent; width: 7em; padding: 2px 4px; margin-left: -4px; border-radius: 6px; }
+  .part-name:hover { background: var(--ice); }
+  .part-state { font-size: 12px; color: var(--ink-2); }
+  .part-state.warn { color: var(--r-myth); }
+  .part-state.max { color: var(--done); font-weight: 700; }
+  .track { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  .arrow { display: none; }
+  .rank { display: grid; grid-template-columns: 40px 1fr 72px; align-items: center; gap: 6px; }
+  .rank-cap { font-size: 12px; color: var(--ink-2); }
+  .rank select { padding: 8px 10px; font-size: 14px; font-weight: 700; }
+  .rank .stage { border-left: 5px solid var(--tier, var(--frost)); }
+  .rank .floor { padding: 8px 6px; text-align: center; font-weight: 500; }
+  @media (min-width: 560px) {
+    .track { grid-template-columns: 1fr 22px 1fr; align-items: end; gap: 4px; }
+    .arrow { display: block; text-align: center; color: var(--ink-2); font-size: 14px; padding-bottom: 10px; }
+    .rank { grid-template-columns: 1fr 64px; gap: 4px; }
+    .rank-cap { grid-column: 1 / -1; font-size: 11px; padding-left: 2px; }
+  }
+  .cost { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--frost); }
+  .cost div { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 14px; }
+  .cost small { display: flex; align-items: center; gap: 4px; font-weight: 400; font-size: 11px; color: var(--ink-2); }
+  .cost .zero { color: #a9b6c2; }
+
+  /* 宝石・ペット：コンパクトな行 */
+  .list { background: var(--snow); border: 1px solid var(--frost); border-radius: 14px; overflow: hidden; }
+  .line { padding: 10px 12px; border-top: 1px solid var(--ice); }
+  .line:first-child { border-top: 0; }
+  .line-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .line-name { font-weight: 700; font-size: 14px; border: 0; background: transparent; padding: 0; min-width: 0; flex: 1; }
+  .line-name[readonly] { pointer-events: none; }
+  .line-sum { font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; text-align: right; }
+  .line-sum b { color: var(--ink); font-weight: 700; }
+  .line-sum .warn { color: var(--r-myth); }
+  .line-sum .max { color: var(--done); font-weight: 700; }
+  .rarity { width: auto; padding: 4px 8px; font-size: 12px; font-weight: 700; border-left: 4px solid var(--tier); }
+  .pick { display: grid; grid-template-columns: 1fr 54px 16px 1fr 54px; gap: 4px; align-items: center; }
+  .pick.nofloor { grid-template-columns: 1fr 16px 1fr; }
+  .pick select { padding: 6px 8px; font-size: 14px; font-weight: 700; }
+  .pick .floor { padding: 6px 4px; text-align: center; font-weight: 500; font-size: 13px; }
+  .pick .to { text-align: center; color: var(--ink-2); font-size: 11px; }
+
+  .bulk { display: flex; gap: 6px; align-items: center; margin: 0 4px 8px; font-size: 12px; color: var(--ink-2); flex-wrap: wrap; }
+  .bulk button { border: 1px solid var(--frost); background: var(--snow); border-radius: 8px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+
+  #troops-wrap h2 { margin-top: 22px; }
+  .buff { margin-top: 8px; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: baseline; }
+  .buff b { color: var(--ink); font-size: 13px; }
+  .buff .up { color: var(--ember); font-weight: 700; }
+  .line .buff { margin-top: 6px; }
+  .troops { background: var(--snow); border: 1px solid var(--frost); border-radius: 14px; overflow: hidden; }
+  .troops table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .troops th, .troops td { padding: 9px 12px; text-align: right; border-top: 1px solid var(--ice); font-size: 14px; }
+  .troops thead th { border-top: 0; font-size: 12px; color: var(--ink-2); font-weight: 500; background: #f7fafc; }
+  .troops th:first-child, .troops td:first-child { text-align: left; }
+  .troops td.up { color: var(--ember); font-weight: 700; }
+  .troops caption { caption-side: bottom; text-align: left; font-size: 12px; color: var(--ink-2); padding: 8px 12px; border-top: 1px solid var(--ice); }
+  .gate { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px;
+    background: radial-gradient(120% 80% at 50% 110%, rgba(240,120,42,.3), transparent 60%), linear-gradient(180deg, var(--night), var(--night-2)); }
+  .gate[hidden] { display: none; }
+  .gate-box { width: 100%; max-width: 340px; color: #eaf2f8; text-align: center; }
+  .gate-box h1 { font-size: 24px; margin-bottom: 10px; }
+  .gate-box p { font-size: 13px; color: #9fb4c7; margin: 0 0 16px; }
+  .gate-box input { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.08); color: #fff; font-size: 17px; text-align: center; }
+  .gate-box button { width: 100%; margin-top: 10px; padding: 12px; border-radius: 12px; border: 0; background: var(--ember); color: #fff; font-weight: 700; font-size: 16px; cursor: pointer; }
+  .gate-box .gate-err { color: var(--ember-glow); min-height: 1.5em; margin: 10px 0 0; }
+  body.locked { overflow: hidden; }
+  @media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+</style>
+</head>
+<body>
+<div class="gate" id="gate" hidden>
+  <form class="gate-box" id="gate-form">
+    <h1>ホワサバ 素材計算</h1>
+    <p>同盟メンバー用のページです。合言葉を入れてください。</p>
+    <input id="gate-input" type="password" autocomplete="off" aria-label="合言葉" placeholder="合言葉">
+    <button type="submit">入る</button>
+    <p class="gate-err" id="gate-err" role="alert"></p>
+  </form>
+</div>
+<header class="furnace">
+  <div class="furnace-inner">
+    <div class="title-row">
+      <h1>ホワサバ 素材計算</h1>
+      <span class="status" id="status"></span>
+    </div>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <p class="lead">あと集める数</p>
+    <div class="gauges" id="gauges"></div>
+  </div>
+</header>
+
+<main>
+  <h2>いま持っている数</h2>
+  <div class="have" id="have"></div>
+  <div id="troops-wrap">
+    <h2 id="troops-title"></h2>
+    <div class="troops" id="troops"></div>
+  </div>
+  <h2 id="parts-title"></h2>
+  <div id="parts"></div>
+</main>
+
+<script>
+const MASTER = {"gear":[["未作成","なし",0,0,0,0],["グッド","なし",1500,15,0,0],["グッド★1","なし",3800,40,0,0],["レア","なし",7000,70,0,0],["レア★1","なし",9700,95,0,0],["レア★2","なし",0,0,45,0],["レア★3","なし",0,0,50,0],["エピック","なし",0,0,60,0],["エピック★1","なし",0,0,70,0],["エピック★2","なし",6500,65,40,0],["エピック★3","なし",8000,80,50,0],["エピックT1","なし",10000,95,60,0],["エピックT1★1","なし",11000,110,70,0],["エピックT1★2","なし",13000,130,85,0],["エピックT1★3","なし",15000,160,100,0],["レジェンド","なし",22000,220,40,0],["レジェンド★1","なし",23000,230,40,0],["レジェンド★2","なし",25000,250,45,0],["レジェンド★3","なし",26000,260,45,0],["レジェンドT1","なし",28000,280,45,0],["レジェンドT1★1","なし",30000,300,55,0],["レジェンドT1★2","なし",32000,320,55,0],["レジェンドT1★3","なし",35000,340,55,0],["レジェンドT2","なし",38000,360,55,0],["レジェンドT2★1","なし",43000,430,75,0],["レジェンドT2★2","なし",45000,460,80,0],["レジェンドT2★3","なし",48000,500,85,0],["レジェンドT2★3","1階",12500,132,21,2],["レジェンドT2★3","2階",12500,132,21,2],["レジェンドT2★3","3階",12500,132,21,2],["神話","なし",12500,134,22,4],["神話","1階",13000,140,22,2],["神話","2階",13000,140,22,2],["神話","3階",13000,140,22,2],["神話★1","なし",13000,140,24,4],["神話★1","1階",13500,147,23,2],["神話★1","2階",13500,147,23,2],["神話★1","3階",13500,147,23,2],["神話★2","なし",13500,149,26,4],["神話★2","1階",14000,155,25,2],["神話★2","2階",14000,155,25,2],["神話★2","3階",14000,155,25,2],["神話★3","なし",14000,155,25,4],["神話★3","1階",14750,167,27,3],["神話★3","2階",14750,167,27,3],["神話★3","3階",14750,167,27,3],["神話T1","なし",14750,169,29,6],["神話T1","1階",15250,175,28,3],["神話T1","2階",15250,175,28,3],["神話T1","3階",15250,175,28,3],["神話T1★1","なし",15250,175,31,6],["神話T1★1","1階",15750,182,30,3],["神話T1★1","2階",15750,182,30,3],["神話T1★1","3階",15750,182,30,3],["神話T1★2","なし",15750,184,30,6],["神話T1★2","1階",16250,190,31,3],["神話T1★2","2階",16250,190,31,3],["神話T1★2","3階",16250,190,31,3],["神話T1★3","なし",16250,190,32,6],["神話T1★3","1階",17000,202,33,5],["神話T1★3","2階",17000,202,33,5],["神話T1★3","3階",17000,202,33,5],["神話T2","なし",17000,204,36,5],["神話T2","1階",17500,210,35,5],["神話T2","2階",17500,210,35,5],["神話T2","3階",17500,210,35,5],["神話T2★1","なし",17500,210,35,5],["神話T2★1","1階",18000,217,36,5],["神話T2★1","2階",18000,217,36,5],["神話T2★1","3階",18000,217,36,5],["神話T2★2","なし",18000,219,37,5],["神話T2★2","1階",18500,225,37,5],["神話T2★2","2階",18500,225,37,5],["神話T2★2","3階",18500,225,37,5],["神話T2★3","なし",18500,225,39,5],["神話T2★3","1階",19250,237,40,6],["神話T2★3","2階",19250,237,40,6],["神話T2★3","3階",19250,237,40,6],["神話T3","なし",19250,239,40,7],["神話T3","1階",20000,247,41,6],["神話T3","2階",20000,247,41,6],["神話T3","3階",20000,247,41,6],["神話T3★1","なし",20000,249,42,7],["神話T3★1","1階",20750,257,42,6],["神話T3★1","2階",20750,257,42,6],["神話T3★1","3階",20750,257,42,6],["神話T3★2","なし",20750,259,44,7],["神話T3★2","1階",21500,267,45,6],["神話T3★2","2階",21500,267,45,6],["神話T3★2","3階",21500,267,45,6],["神話T3★3","なし",21500,269,45,7],["神話T3★3","1階",24000,300,50,8],["神話T3★3","2階",24000,300,50,8],["神話T3★3","3階",24000,300,50,8],["神話T3★3","4階",24000,300,50,8],["神話T4","なし",24000,300,50,8],["神話T4","1階",28000,330,55,8],["神話T4","2階",28000,330,55,8],["神話T4","3階",28000,330,55,8],["神話T4","4階",28000,330,55,8],["神話T4★1","なし",28000,330,55,8],["神話T4★1","1階",32000,360,60,8],["神話T4★1","2階",32000,360,60,8],["神話T4★1","3階",32000,360,60,8],["神話T4★1","4階",32000,360,60,8],["神話T4★2","なし",32000,360,60,8],["神話T4★2","1階",36000,390,65,8],["神話T4★2","2階",36000,390,65,8],["神話T4★2","3階",36000,390,65,8],["神話T4★2","4階",36000,390,65,8],["神話T4★3","なし",36000,390,65,8],["神話T4★3","1階",40000,420,70,12],["神話T4★3","2階",40000,420,70,12],["神話T4★3","3階",40000,420,70,12],["神話T4★3","4階",40000,420,70,12],["神話T5","なし",40000,420,70,12],["神話T5","1階",44000,450,75,12],["神話T5","2階",44000,450,75,12],["神話T5","3階",44000,450,75,12],["神話T5","4階",44000,450,75,12],["神話T5★1","なし",44000,450,75,12],["神話T5★1","1階",48000,480,80,12],["神話T5★1","2階",48000,480,80,12],["神話T5★1","3階",48000,480,80,12],["神話T5★1","4階",48000,480,80,12],["神話T5★2","なし",48000,480,80,12],["神話T5★2","1階",52000,510,85,12],["神話T5★2","2階",52000,510,85,12],["神話T5★2","3階",52000,510,85,12],["神話T5★2","4階",52000,510,85,12],["神話T5★3","なし",52000,510,85,12],["神話T5★3","1階",56000,540,90,16],["神話T5★3","2階",56000,540,90,16],["神話T5★3","3階",56000,540,90,16],["神話T5★3","4階",56000,540,90,16],["神話T6","なし",56000,540,90,16],["神話T6","1階",60000,570,95,16],["神話T6","2階",60000,570,95,16],["神話T6","3階",60000,570,95,16],["神話T6","4階",60000,570,95,16],["神話T6★1","なし",60000,570,95,16],["神話T6★1","1階",64000,600,100,16],["神話T6★1","2階",64000,600,100,16],["神話T6★1","3階",64000,600,100,16],["神話T6★1","4階",64000,600,100,16],["神話T6★2","なし",64000,600,100,16],["神話T6★2","1階",68000,630,105,16],["神話T6★2","2階",68000,630,105,16],["神話T6★2","3階",68000,630,105,16],["神話T6★2","4階",68000,630,105,16],["神話T6★3","なし",68000,630,105,16]],"charm":[["未強化","なし",0,0,0],["Lv.1","なし",5,5,0],["Lv.2","なし",40,15,0],["Lv.3","なし",60,40,0],["Lv.4","なし",80,100,0],["Lv.4","1階",25,50,0],["Lv.4","2階",25,50,0],["Lv.4","3階",25,50,0],["Lv.5","なし",25,50,0],["Lv.5","1階",30,75,0],["Lv.5","2階",30,75,0],["Lv.5","3階",30,75,0],["Lv.6","なし",30,75,0],["Lv.6","1階",35,100,0],["Lv.6","2階",35,100,0],["Lv.6","3階",35,100,0],["Lv.7","なし",35,100,0],["Lv.7","1階",50,100,0],["Lv.7","2階",50,100,0],["Lv.7","3階",50,100,0],["Lv.8","なし",50,100,0],["Lv.8","1階",75,100,0],["Lv.8","2階",75,100,0],["Lv.8","3階",75,100,0],["Lv.9","なし",75,100,0],["Lv.9","1階",105,105,0],["Lv.9","2階",105,105,0],["Lv.9","3階",105,105,0],["Lv.10","なし",105,105,0],["Lv.10","1階",140,105,0],["Lv.10","2階",140,105,0],["Lv.10","3階",140,105,0],["Lv.11","なし",140,105,0],["Lv.11","1階",116,90,3],["Lv.11","2階",116,90,3],["Lv.11","3階",116,90,3],["Lv.11","4階",116,90,3],["Lv.12","なし",116,90,3],["Lv.12","1階",116,90,6],["Lv.12","2階",116,90,6],["Lv.12","3階",116,90,6],["Lv.12","4階",116,90,6],["Lv.13","なし",116,90,6],["Lv.13","1階",120,100,9],["Lv.13","2階",120,100,9],["Lv.13","3階",120,100,9],["Lv.13","4階",120,100,9],["Lv.14","なし",120,100,9],["Lv.14","1階",120,100,14],["Lv.14","2階",120,100,14],["Lv.14","3階",120,100,14],["Lv.14","4階",120,100,14],["Lv.15","なし",120,100,14],["Lv.15","1階",130,110,20],["Lv.15","2階",130,110,20],["Lv.15","3階",130,110,20],["Lv.15","4階",130,110,20],["Lv.16","なし",130,110,20],["Lv.16","1階",85,70,15],["Lv.16","2階",85,70,15],["Lv.16","3階",85,70,15],["Lv.16","4階",85,70,15],["Lv.16","5階",85,70,15],["Lv.16","6階",85,70,15],["Lv.16","7階",85,70,15],["Lv.16","8階",85,70,15],["Lv.17","なし",85,70,15],["Lv.17","1階",100,90,20],["Lv.17","2階",150,130,20],["Lv.17","3階",150,130,20],["Lv.17","4階",150,130,20],["Lv.17","5階",150,130,20],["Lv.17","6階",150,130,20],["Lv.17","7階",150,130,20],["Lv.17","8階",150,130,20],["Lv.18","なし",150,130,20]],"pet":{"SSR":[["Lv.1","なし",0,0,0,0],["Lv.10","なし",6325,35,0,0],["Lv.20","なし",13400,70,0,0],["Lv.30","なし",22550,110,15,0],["Lv.40","なし",35800,145,35,0],["Lv.50","なし",54050,220,50,10],["Lv.60","なし",77300,290,65,20],["Lv.70","なし",105500,365,85,40],["Lv.80","なし",135600,440,100,60],["Lv.90","なし",172000,585,115,80],["Lv.100","なし",212100,730,135,100]],"SR":[["Lv.1","なし",0,0,0,0],["Lv.10","なし",5060,30,0,0],["Lv.20","なし",10720,60,0,0],["Lv.30","なし",18040,95,10,0],["Lv.40","なし",28640,125,20,0],["Lv.50","なし",43240,190,30,10],["Lv.60","なし",61840,250,50,20],["Lv.70","なし",84400,310,80,40],["Lv.80","なし",108480,380,100,60]],"R":[["Lv.1","なし",0,0,0,0],["Lv.10","なし",3795,25,0,0],["Lv.20","なし",8040,50,0,0],["Lv.30","なし",13530,75,10,0],["Lv.40","なし",21480,100,20,0],["Lv.50","なし",32430,155,30,10],["Lv.60","なし",46380,200,50,20],["Lv.70","なし",63300,255,80,40]],"N":[["Lv.1","なし",0,0,0,0],["Lv.10","なし",2530,20,0,0],["Lv.20","なし",5360,40,0,0],["Lv.30","なし",9020,60,10,0],["Lv.40","なし",14320,90,20,0],["Lv.50","なし",21620,130,30,10],["Lv.60","なし",30920,175,50,20]],"C":[["Lv.1","なし",0,0,0,0],["Lv.10","なし",1715,15,0,0],["Lv.20","なし",3180,30,0,0],["Lv.30","なし",5010,45,10,0],["Lv.40","なし",7660,60,20,0],["Lv.50","なし",11310,90,30,10]]}};
+const BUFF = {"gear":[0,9.35,12.75,17.0,21.25,25.5,29.75,34.0,36.89,39.78,42.67,45.56,48.45,51.34,54.23,56.78,59.33,61.88,64.43,66.98,69.53,72.08,74.63,77.18,79.73,82.28,85.0,86.06,87.12,88.18,89.25,90.31,91.37,92.43,93.5,94.56,95.62,96.68,97.75,98.81,99.87,100.93,102.0,103.06,104.12,105.18,106.25,107.31,108.37,109.43,110.5,111.56,112.62,113.68,114.75,115.81,116.87,117.93,119.0,120.06,121.12,122.18,123.25,124.31,125.37,126.43,127.5,128.56,129.62,130.68,131.75,132.81,133.87,134.93,136.0,137.06,138.12,139.18,140.25,141.31,142.37,143.43,144.5,145.56,146.62,147.68,148.75,149.81,150.87,151.93,153.0,154.7,156.4,158.1,159.8,161.5,163.2,164.9,166.6,168.3,170.0,171.7,173.4,175.1,176.8,178.5,180.2,181.9,183.6,185.3,187.0,188.7,190.4,192.1,193.8,195.5,197.2,198.9,200.6,202.3,204.0,205.7,207.4,209.1,210.8,212.5,214.2,215.9,217.6,219.3,221.0,222.7,224.4,226.1,227.8,229.5,231.2,232.9,234.6,236.3,238.0,239.7,241.4,243.1,244.8,246.5,248.2,249.9,251.6,253.3,255.0],"charm":[0,9.0,12.0,16.0,19.0,20.5,22.0,23.5,25.0,26.25,27.5,28.75,30.0,31.25,32.5,33.75,35.0,36.25,37.5,38.75,40.0,41.25,42.5,43.75,45.0,46.25,47.5,48.75,50.0,51.25,52.5,53.75,55.0,56.8,58.6,60.4,62.2,64.0,65.8,67.6,69.4,71.2,73.0,74.8,76.6,78.4,80.2,82.0,83.8,85.6,87.4,89.2,91.0,92.8,94.6,96.4,98.2,100.0,101.0,102.0,103.0,104.0,105.0,106.0,107.0,108.0,109.0,110.0,111.0,112.0,113.0,114.0,115.0,116.0,117.0,118.0],"pet":{"SSR":[0.17,2.86,5.7,8.85,11.99,15.44,18.88,22.32,26.05,29.78,33.52],"SR":[0.14,2.37,4.75,7.38,10.01,12.89,15.77,18.65,21.78],"R":[0.11,1.92,3.83,5.95,8.08,10.42,12.74,15.08],"N":[0.08,1.51,3.02,4.69,6.37,8.21,10.06],"C":[0.05,0.92,1.85,2.87,3.9,5.02]}};
+
+/* ================= 設定 ================= */
+const CATS = {
+  gear: {
+    label: '領主装備', title: '部位ごとの強化', layout: 'card', buffName: '攻撃力・防御力',
+    troops: [['槍兵', 0, 2], ['盾兵', 2, 4], ['弓兵', 4, 6]],
+    mats: [
+      { name: '合金', color: '#8aa0b4' }, { name: '研磨剤', color: '#39b6c9' },
+      { name: '設計図面', color: '#5b8cff' }, { name: '月光琥珀', color: '#f2b33d' }
+    ]
+  },
+  charm: {
+    label: '領主宝石', title: '宝石ごとの強化', layout: 'line', buffName: '殺傷力・HP',
+    troops: [['槍兵', 0, 6], ['盾兵', 6, 12], ['弓兵', 12, 18]],
+    groups: [['槍兵の宝石', 0, 6], ['盾兵の宝石', 6, 12], ['弓兵の宝石', 12, 18]],
+    mats: [
+      { name: 'ハンドブック', color: '#3fbf8f' }, { name: '宝石図面', color: '#5b8cff' },
+      { name: '宝石秘典', color: '#b37bf0' }
+    ]
+  },
+  pet: {
+    label: 'ペット', title: 'ペットごとの強化', layout: 'line', rarity: true, buffName: '部隊の攻撃力・防御力',
+    mats: [
+      { name: 'ペット食糧', color: '#e39a52' }, { name: '獣調教手帳', color: '#39b6c9' },
+      { name: '活力薬', color: '#ee6fa8' }, { name: '強化血清', color: '#d23b3b' }
+    ]
+  }
+};
+const RARITY = [
+  ['SSR', 'SSR', 'var(--r-myth)'], ['SR', 'SR', 'var(--r-legend)'], ['R', 'R', 'var(--r-epic)'],
+  ['N', 'N', 'var(--r-rare)'], ['C', 'コモン', 'var(--r-good)']
+];
+
+const NONE = ['', 'なし'];
+const blank = name => ({ name, cur: [...NONE], tgt: [...NONE] });
+const charmParts = [];
+['槍', '盾', '弓'].forEach(t => { for (let i = 1; i <= 6; i++) charmParts.push(blank(t + i)); });
+const DEFAULT_STATE = {
+  tab: 'gear',
+  gear: { have: [0, 0, 0, 0], parts: ['槍1', '槍2', '盾1', '盾2', '弓1', '弓2'].map(blank) },
+  charm: { have: [0, 0, 0], parts: charmParts },
+  pet: {
+    have: [0, 0, 0, 0],
+    parts: ['ホラアナドラゴン', '雪猿', 'エラスモテリウム', 'サーベルタイガー', 'マンモス', '氷結の古猿', '巨大なカメレオン', '深淵の竜亀']
+      .map(name => ({ ...blank(name), rarity: 'SSR' }))
+  }
+};
+/* ================= 保存（このブラウザ内） ================= */
+const KEY = 'wos-material-calc-v3';
+function loadState() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && s.gear && s.charm && s.pet) return s;
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(DEFAULT_STATE));
+}
+let saveTimer = null;
+function saveState() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); setStatus('保存しました'); }
+    catch (e) { setStatus('保存できませんでした'); }
+  }, 400);
+}
+
+/* ================= マスター ================= */
+const INDEX = new Map();
+function masterFor(cat, part) { return cat === 'pet' ? MASTER.pet[part.rarity] : MASTER[cat]; }
+function indexOf(master) {
+  if (!INDEX.has(master)) {
+    const stages = [], floors = {};
+    master.forEach(r => { if (!floors[r[0]]) { floors[r[0]] = []; stages.push(r[0]); } floors[r[0]].push(r[1]); });
+    INDEX.set(master, { stages, floors });
+  }
+  return INDEX.get(master);
+}
+function buffFor(cat, part) { return cat === 'pet' ? BUFF.pet[part.rarity] : BUFF[cat]; }
+function buffOf(cat, part) {
+  const m = masterFor(cat, part), b = buffFor(cat, part);
+  const at = v => m.findIndex(r => r[0] === v[0] && r[1] === v[1]);
+  if (!part.cur[0] || !part.tgt[0]) return { now: 0, goal: 0, blank: true };
+  const now = b[at(part.cur)] || 0, goal = b[at(part.tgt)] || 0;
+  return { now, goal: Math.max(now, goal) };
+}
+const pct = v => '+' + v.toFixed(2) + '%';
+function buffHtml(cat, part) {
+  const { now, goal, blank } = buffOf(cat, part);
+  if (blank) return '';
+  const up = goal - now;
+  return `<span>${CATS[cat].buffName}</span><b>${pct(now)}</b>` +
+    (up > 0.0001 ? `<span>→</span><b>${pct(goal)}</b><span class="up">（${pct(up)}）</span>` : '');
+}
+function cost(master, cur, tgt, n) {
+  const at = (s, f) => master.findIndex(r => r[0] === s && r[1] === f);
+  const sum = new Array(n).fill(0);
+  if (!cur[0] || !tgt[0]) return { sum, blank: true };
+  const a = at(cur[0], cur[1]), b = at(tgt[0], tgt[1]);
+  for (let i = a + 1; i <= b; i++) for (let k = 0; k < n; k++) sum[k] += master[i][k + 2];
+  return { sum: b < a ? sum.fill(0) : sum, back: b < a, same: a === b };
+}
+function tierColor(stage) {
+  if (stage.startsWith('神話')) return 'var(--r-myth)';
+  if (stage.startsWith('レジェンド')) return 'var(--r-legend)';
+  if (stage.startsWith('エピック')) return 'var(--r-epic)';
+  if (stage.startsWith('レア')) return 'var(--r-rare)';
+  if (stage.startsWith('グッド')) return 'var(--r-good)';
+  return 'var(--frost)';
+}
+
+/* ================= 描画 ================= */
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString('ja-JP');
+const dot = c => `<i class="dot" style="background:${c}"></i>`;
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+function setStatus(t) { $('status').textContent = t; }
+
+let state = loadState();
+
+function renderTabs() {
+  $('tabs').innerHTML = '';
+  Object.entries(CATS).forEach(([key, c]) => {
+    const b = el('button', 'tab', c.label);
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', state.tab === key);
+    b.addEventListener('click', () => { state.tab = key; saveState(); renderAll(); });
+    $('tabs').appendChild(b);
+  });
+}
+
+function renderGauges(cat) {
+  const mats = CATS[cat].mats;
+  $('gauges').style.setProperty('--n', mats.length);
+  $('gauges').innerHTML = mats.map((m, k) => `
+    <div class="gauge" id="g${k}">
+      <div class="gauge-name">${dot(m.color)}${m.name}</div>
+      <div class="gauge-short" id="gs${k}"></div>
+      <div class="gauge-sub" id="gt${k}"></div>
+      <div class="bar"><i id="gb${k}"></i></div>
+    </div>`).join('');
+}
+
+function renderHave(cat) {
+  const mats = CATS[cat].mats, have = state[cat].have;
+  $('have').style.setProperty('--n', mats.length);
+  $('have').innerHTML = mats.map((m, k) => `
+    <label><span>${dot(m.color)}${m.name}</span>
+      <input type="number" inputmode="numeric" min="0" id="h${k}" value="${have[k] || 0}"><small id="hn${k}"></small></label>`).join('');
+  mats.forEach((_, k) => $('h' + k).addEventListener('input', e => { have[k] = Number(e.target.value) || 0; changed(); }));
+}
+
+function stagePair(master, val, cls, onChange) {
+  const ix = indexOf(master);
+  const st = el('select', cls + ' stage'), fl = el('select', cls + ' floor');
+  st.add(new Option('選択', ''));
+  ix.stages.forEach(s => st.add(new Option(s, s)));
+  if (val[0] && !ix.floors[val[0]]) val[0] = ix.stages[ix.stages.length - 1];
+  st.value = val[0];
+  st.classList.toggle('empty', !val[0]);
+  const fill = keep => {
+    fl.innerHTML = '';
+    (ix.floors[st.value] || ['なし']).forEach(f => fl.add(new Option(f === 'なし' ? '—' : f, f)));
+    fl.value = (ix.floors[st.value] || []).includes(keep) ? keep : 'なし';
+    fl.disabled = !ix.floors[st.value] || ix.floors[st.value].length === 1;
+    st.classList.toggle('empty', !st.value);
+    st.style.setProperty('--tier', tierColor(st.value));
+  };
+  fill(val[1]); val[1] = fl.value;
+  st.addEventListener('change', () => { fill('なし'); val[0] = st.value; val[1] = fl.value; onChange(); });
+  fl.addEventListener('change', () => { val[1] = fl.value; onChange(); });
+  return [st, fl];
+}
+
+function renderParts(cat) {
+  const c = CATS[cat], box = $('parts');
+  $('parts-title').textContent = c.title;
+  box.innerHTML = '';
+  const parts = state[cat].parts;
+
+  if (c.layout === 'card') {
+    parts.forEach((p, i) => {
+      const card = el('section', 'part');
+      const top = el('div', 'part-top');
+      const name = el('input', 'part-name'); name.value = p.name; name.setAttribute('aria-label', '部位名');
+      name.addEventListener('input', () => { p.name = name.value; saveState(); });
+      top.append(name, Object.assign(el('span', 'part-state'), { id: 'ps' + i }));
+      const track = el('div', 'track');
+      ['cur', 'tgt'].forEach((key, j) => {
+        const r = el('div', 'rank');
+        r.append(el('div', 'rank-cap', key === 'cur' ? 'いま' : '目標'), ...stagePair(MASTER.gear, p[key], '', changed));
+        track.appendChild(r);
+        if (j === 0) track.appendChild(el('div', 'arrow', '▶'));
+      });
+      const cst = el('div', 'cost'); cst.id = 'c' + i; cst.style.setProperty('--n', c.mats.length);
+      const bf = el('div', 'buff'); bf.id = 'b' + i;
+      card.append(top, track, cst, bf);
+      box.appendChild(card);
+    });
+    return;
+  }
+
+  const groups = c.groups || [[null, 0, parts.length]];
+  groups.forEach(([title, from, to]) => {
+    if (title) {
+      box.appendChild(el('h3', '', title));
+      const bulk = el('div', 'bulk');
+      bulk.append('いちばん上の行に');
+      const b = el('button', '', 'そろえる');
+      b.addEventListener('click', () => {
+        const src = parts[from];
+        for (let i = from + 1; i < to; i++) { parts[i].cur = [...src.cur]; parts[i].tgt = [...src.tgt]; }
+        renderParts(cat); update();  saveState();
+      });
+      bulk.appendChild(b); box.appendChild(bulk);
+    }
+    const list = el('div', 'list');
+    for (let i = from; i < to; i++) {
+      const p = parts[i];
+      const line = el('div', 'line');
+      const top = el('div', 'line-top');
+      const name = el('input', 'line-name'); name.value = p.name; name.setAttribute('aria-label', '名前');
+      if (cat === 'charm') name.readOnly = true;
+      name.addEventListener('input', () => { p.name = name.value; saveState(); });
+      top.appendChild(name);
+      if (c.rarity) {
+        const rs = el('select', 'rarity'); rs.setAttribute('aria-label', 'レア度');
+        RARITY.forEach(([v, lab]) => rs.add(new Option(lab, v)));
+        rs.value = p.rarity;
+        const paint = () => rs.style.setProperty('--tier', RARITY.find(r => r[0] === rs.value)[2]);
+        paint();
+        rs.addEventListener('change', () => { p.rarity = rs.value; paint(); renderParts(cat); changed(); });
+        top.appendChild(rs);
+      }
+      const sum = el('div', 'line-sum'); sum.id = 'c' + i;
+      top.appendChild(sum);
+
+      const master = masterFor(cat, p);
+      const hasFloor = indexOf(master).stages.some(s => indexOf(master).floors[s].length > 1);
+      const pick = el('div', 'pick' + (hasFloor ? '' : ' nofloor'));
+      const [cs, cf] = stagePair(master, p.cur, '', changed);
+      const [ts, tf] = stagePair(master, p.tgt, '', changed);
+      cs.setAttribute('aria-label', p.name + ' いま'); ts.setAttribute('aria-label', p.name + ' 目標');
+      if (hasFloor) pick.append(cs, cf, el('span', 'to', '▶'), ts, tf);
+      else pick.append(cs, el('span', 'to', '▶'), ts);
+      const bf = el('div', 'buff'); bf.id = 'b' + i;
+      line.append(top, pick, bf);
+      list.appendChild(line);
+    }
+    box.appendChild(list);
+  });
+}
+
+function update() {
+  const cat = state.tab, c = CATS[cat], n = c.mats.length;
+  const total = new Array(n).fill(0);
+  state[cat].parts.forEach((p, i) => {
+    const r = cost(masterFor(cat, p), p.cur, p.tgt, n);
+    r.sum.forEach((v, k) => total[k] += v);
+    $('b' + i).innerHTML = buffHtml(cat, p);
+    const box = $('c' + i);
+    if (c.layout === 'card') {
+      box.innerHTML = r.sum.map((v, k) => `<div class="${v ? '' : 'zero'}"><small>${dot(c.mats[k].color)}${c.mats[k].name}</small>${fmt(v)}</div>`).join('');
+      const ps = $('ps' + i);
+      ps.className = 'part-state' + (r.back ? ' warn' : r.same ? ' max' : '');
+      ps.textContent = r.blank ? 'いまと目標を選んでください' : r.back ? '目標がいまより下です' : r.same ? '目標に到達' : '';
+    } else {
+      box.innerHTML = r.blank ? '' : r.back ? '<span class="warn">目標がいまより下です</span>'
+        : r.same ? '<span class="max">目標に到達</span>'
+        : r.sum.map((v, k) => v ? `${dot(c.mats[k].color)} <b>${fmt(v)}</b>` : '').filter(Boolean).join('　');
+    }
+  });
+  renderTroops(cat);
+  total.forEach((need, k) => {
+    const have = Number(state[cat].have[k]) || 0, short = Math.max(0, need - have);
+    $('g' + k).classList.toggle('ok', short === 0);
+    $('gs' + k).textContent = need === 0 ? '—' : short === 0 ? '✓ OK' : fmt(short);
+    $('gt' + k).textContent = `必要 ${fmt(need)} ／ 所持 ${fmt(have)}`;
+    $('hn' + k).textContent = `必要 ${fmt(need)}`;
+    $('gb' + k).style.width = (need ? Math.min(100, have / need * 100) : 100) + '%';
+  });
+}
+
+function renderTroops(cat) {
+  const c = CATS[cat];
+  $('troops-wrap').hidden = !c.troops;
+  if (!c.troops) return;
+  $('troops-title').textContent = '兵種ごとのバフ（' + c.buffName + '）';
+  const parts = state[cat].parts;
+  const rows = c.troops.map(([name, from, to]) => {
+    let now = 0, goal = 0;
+    for (let i = from; i < to; i++) { const b = buffOf(cat, parts[i]); now += b.now; goal += b.goal; }
+    return `<tr><td>${name}</td><td>${pct(now)}</td><td>${pct(goal)}</td><td class="${goal - now > 0.0001 ? 'up' : ''}">${pct(goal - now)}</td></tr>`;
+  }).join('');
+  const note = cat === 'gear' ? '各兵種の装備2部位の合計です（3部位・6部位そろえたときのセット効果は含みません）。'
+                              : '各兵種の宝石6個の合計です。';
+  $('troops').innerHTML = `<table><thead><tr><th>兵種</th><th>いま</th><th>目標</th><th>上昇</th></tr></thead><tbody>${rows}</tbody><caption>${note}</caption></table>`;
+}
+
+function changed() { update(); saveState(); }
+
+function renderAll() {
+  const cat = state.tab;
+  renderTabs(); renderGauges(cat); renderHave(cat); renderParts(cat); update();
+}
+
+/* ================= 合言葉 ================= */
+const GATE_HASH = '7735197001a90d246afd2c0b8a0a8e0386e3cd7f550305c21c20f7f9d4ea0fc2';
+const GATE_KEY = 'wos-material-calc-pass';
+async function sha256(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+const normalize = t => t.normalize('NFKC').trim().toLowerCase();
+function unlock() {
+  $('gate').hidden = true; document.body.classList.remove('locked');
+  renderAll(); setStatus('自動保存');
+}
+(function initGate() {
+  let ok = false;
+  try { ok = localStorage.getItem(GATE_KEY) === GATE_HASH; } catch (e) {}
+  if (ok) return unlock();
+  $('gate').hidden = false; document.body.classList.add('locked');
+  $('gate-input').focus();
+  $('gate-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const h = await sha256('wos-ally:' + normalize($('gate-input').value));
+    if (h !== GATE_HASH) { $('gate-err').textContent = '合言葉が違います'; $('gate-input').select(); return; }
+    try { localStorage.setItem(GATE_KEY, h); } catch (e) {}
+    unlock();
+  });
+})();
+</script>
+</body>
+</html>
