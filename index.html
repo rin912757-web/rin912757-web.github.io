@@ -806,6 +806,26 @@ function unlock() {
   $('gate').hidden = true; document.body.classList.remove('locked');
   renderAll(); setStatus('自動保存');
 }
+/* ================= 新しい版の確認 ================= */
+// ホーム画面のアプリは古いHTMLを持ち続けるので、開いたとき・戻ったときにサーバーの版と比べる
+const BUILD = '1e0b03c9e1';
+let lastCheck = 0;
+async function checkUpdate() {
+  if (location.protocol === 'file:' || Date.now() - lastCheck < 60000) return;
+  lastCheck = Date.now();
+  try {
+    const res = await fetch(location.pathname, { cache: 'reload' });
+    if (!res.ok) return;
+    const m = (await res.text()).match(/const BUILD = '([0-9a-f]+)'/);
+    if (!m || m[1] === BUILD) return;
+    if (sessionStorage.getItem('wos-reloaded') === m[1]) return;
+    sessionStorage.setItem('wos-reloaded', m[1]);
+    saveState(); location.reload();
+  } catch (e) {}
+}
+checkUpdate();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
+
 (function initGate() {
   let ok = false;
   try { ok = localStorage.getItem(GATE_KEY) === GATE_HASH; } catch (e) {}
