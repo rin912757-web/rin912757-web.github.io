@@ -293,7 +293,7 @@ const PETS = [
   ['洞窟ハイエナ', 'C'], ['北極オオカミ', 'N'], ['ジャコウウシ', 'N'], ['巨大バク', 'R'], ['タイタンロック', 'R'],
   ['オオツノジカ', 'SR'], ['ユキヒョウ', 'SR'],
   ['ホラアナドラゴン', 'SSR'], ['雪猿', 'SSR'], ['エラスモテリウム', 'SSR'], ['サーベルタイガー', 'SSR'],
-  ['マンモス', 'SSR'], ['氷結の古猿', 'SSR'], ['巨大なカメレオン', 'SSR'], ['深淵の竜亀', 'SSR']
+  ['マンモス', 'SSR'], ['氷結の古猿', 'SSR'], ['巨大なカメレオン', 'SSR']
 ];
 const DEFAULT_STATE = {
   tab: 'building',
@@ -317,6 +317,7 @@ function loadState() {
         if (!Array.isArray(s[k].have) || s[k].have.length !== CATS[k].mats.length) s[k].have = d[k].have;
       });
       if (typeof s.building.speed !== 'number') s.building.speed = 0;
+      s.pet.parts = s.pet.parts.filter(p => p.name !== '深淵の竜亀');
       const have = new Set(s.pet.parts.map(p => p.name));
       const add = PETS.filter(([n, r]) => r !== 'SSR' && !have.has(n)).map(([name, rarity]) => ({ ...blank(name), rarity }));
       if (add.length) s.pet.parts = [...add, ...s.pet.parts];
