@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ホワサバ素材計算｜火晶施設・領主装備・領主宝石・ペット</title>
-<meta name="description" content="ホワイトアウト・サバイバルの強化素材を計算。施設（火晶）・領主装備・領主宝石・ペットのいまと目標を選ぶと、必要数と不足数、建造時間が分かります。">
+<title>ホワサバ素材計算｜火晶施設・領主装備・領主宝石・ペット・専門家</title>
+<meta name="description" content="ホワイトアウト・サバイバルの強化素材を計算。施設（火晶）・領主装備・領主宝石・ペット・専門家のいまと目標を選ぶと、必要数と不足数、建造時間や学習時間が分かります。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://rin912757-web.github.io/">
-<meta property="og:title" content="ホワサバ素材計算｜火晶施設・領主装備・領主宝石・ペット">
-<meta property="og:description" content="ホワイトアウト・サバイバルの強化素材を計算。施設（火晶）・領主装備・領主宝石・ペットのいまと目標を選ぶと、必要数と不足数、建造時間が分かります。">
+<meta property="og:title" content="ホワサバ素材計算｜火晶施設・領主装備・領主宝石・ペット・専門家">
+<meta property="og:description" content="ホワイトアウト・サバイバルの強化素材を計算。施設（火晶）・領主装備・領主宝石・ペット・専門家のいまと目標を選ぶと、必要数と不足数、建造時間や学習時間が分かります。">
 <meta name="twitter:card" content="summary">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#13263a">
@@ -814,7 +814,7 @@ function unlock() {
 }
 /* ================= 新しい版の確認 ================= */
 // ホーム画面のアプリは古いHTMLを持ち続けるので、開いたとき・戻ったときにサーバーの版と比べる
-const BUILD = 'a4e4122afb';
+const BUILD = '48b0bb56ab';
 let lastCheck = 0;
 async function checkUpdate() {
   if (location.protocol === 'file:' || Date.now() - lastCheck < 60000) return;
