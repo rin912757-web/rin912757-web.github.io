@@ -12,6 +12,9 @@
 <meta name="twitter:card" content="summary">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#13263a">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="素材計算">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
@@ -480,6 +483,7 @@ function renderGauges(cat) {
     <div class="gauge time">
       <div class="gauge-name">⏱ 学習時間</div>
       <div class="gauge-short" id="g-time"></div>
+      <div class="gauge-sub" id="g-exp"></div>
     </div>` : '');
 }
 const dh = sec => { sec = Math.round(sec); const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60);
@@ -736,14 +740,16 @@ function update() {
       box.innerHTML = r.blank ? '' : r.back ? '<span class="warn">目標がいまより下です</span>'
         : r.same ? '<span class="max">目標に到達</span>'
         : r.sum.map((v, k) => v ? `<span>${dot(c.mats[k].color)} <b>${c.big ? short(v) : fmt(v)}</b></span>` : '').filter(Boolean).join('')
+          + (c.showTime && r.time ? `<span>経験 <b>${fmt(r.time)}</b></span>` : '')
           + ((c.big || c.showTime) && r.time ? `<span>⏱ <b>${hms(cat === 'building' ? withSpeed(r.time) : r.time)}</b></span>` : '');
     }
   });
   renderTroops(cat);
   if (c.showTime) {
     const tt = state[cat].parts.reduce((x, p) => x + (cost(masterFor(cat, p), p.cur, p.tgt, n).time || 0), 0);
-    $('parts-note').textContent = tt ? `学習時間の合計 ${hms(tt)}` : '';
+    $('parts-note').textContent = tt ? `学習時間の合計 ${hms(tt)}（学習経験 ${fmt(tt)}）` : '';
     if ($('g-time')) $('g-time').textContent = tt ? dh(tt) : '—';
+    if ($('g-exp')) $('g-exp').textContent = tt ? `経験 ${short(tt)}` : '';
   }
   if (c.collapsible) c.groups.forEach(([title, from, to]) => {
     const sum = new Array(n).fill(0); let tm = 0;
@@ -808,7 +814,7 @@ function unlock() {
 }
 /* ================= 新しい版の確認 ================= */
 // ホーム画面のアプリは古いHTMLを持ち続けるので、開いたとき・戻ったときにサーバーの版と比べる
-const BUILD = '1e0b03c9e1';
+const BUILD = 'a4e4122afb';
 let lastCheck = 0;
 async function checkUpdate() {
   if (location.protocol === 'file:' || Date.now() - lastCheck < 60000) return;
